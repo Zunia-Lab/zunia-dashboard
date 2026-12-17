@@ -19,6 +19,8 @@
 
 import "server-only";
 
+import { locateRestUrl, orderedRestBases, rememberWorkingRest } from "@/lib/server/chains";
+
 export type UpstreamFailure = "timeout" | "network" | "http" | "parse";
 
 export class UpstreamError extends Error {
@@ -205,11 +207,49 @@ function retryable(error: unknown): boolean {
   return status === 429 || (status >= 500 && status !== 501);
 }
 
-/** GETs (or POSTs) JSON with a timeout, a per-host cap and typed failures. */
+/**
+ * GETs (or POSTs) JSON with a timeout, a per-host cap and typed failures.
+ *
+ * A GET to a chain's catalog REST endpoint fails over: on a timeout, a network
+ * error or an HTTP 5xx it repeats the same path on the chain's next listed
+ * endpoint, and the one that answered is tried first from then on. Only hosts
+ * from the catalog are ever tried. POSTs are never repeated elsewhere.
+ */
 export async function fetchJson<T = unknown>(
   url: string,
   options: FetchJsonOptions = {},
 ): Promise<T> {
+  const found = (options.method ?? "GET") === "GET" ? locateRestUrl(url) : null;
+  if (!found) return fetchWithRetries<T>(url, options);
+  const bases = orderedRestBases(found.chainId);
+  let last: unknown;
+  for (const [index, base] of bases.entries()) {
+    // A node that is down is not asked twice while another one is waiting.
+    const attempt = index < bases.length - 1 ? { ...options, retries: 0 } : options;
+    try {
+      const body = await fetchWithRetries<T>(`${base}${found.path}`, attempt);
+      rememberWorkingRest(found.chainId, base);
+      return body;
+    } catch (error) {
+      if (!failsOver(error)) {
+        // A 4xx or a body that does not parse is this node's answer.
+        if (error instanceof UpstreamError && error.kind === "http") rememberWorkingRest(found.chainId, base);
+        throw error;
+      }
+      last = error;
+    }
+  }
+  throw last;
+}
+
+/** Timeout, network error or 5xx: another node may answer. 501 is a route the gateway does not serve. */
+function failsOver(error: unknown): boolean {
+  if (!(error instanceof UpstreamError)) return false;
+  if (error.kind === "network" || error.kind === "timeout") return true;
+  return error.kind === "http" && (error.status ?? 0) >= 500 && error.status !== 501;
+}
+
+async function fetchWithRetries<T>(url: string, options: FetchJsonOptions): Promise<T> {
   const retries = Math.max(0, Math.min(options.retries ?? 0, 2));
   let attempt = 0;
   for (;;) {

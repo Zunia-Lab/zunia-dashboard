@@ -455,6 +455,8 @@ export interface StakingResponse {
   updatedAt: number;
   chains: StakingChain[];
   errors?: PartError[];
+  /** Requested networks the registry says are shut down; not read, not an error. */
+  retired?: string[];
 }
 
 /* -------------------------------------------------------------------------- *

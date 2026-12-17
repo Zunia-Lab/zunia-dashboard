@@ -156,6 +156,8 @@ export interface PositionsCardProps {
   onRetry: () => void;
   /** Chains in scope without an address (wallet did not share them). */
   skipped: string[];
+  /** Names of networks in scope that the registry says are shut down: not read, not an error. */
+  retired?: string[];
   totalValue: number | null;
 }
 
@@ -170,6 +172,7 @@ export function PositionsCard({
   error,
   onRetry,
   skipped,
+  retired = [],
   totalValue,
 }: PositionsCardProps) {
   const flows = useStakingFlows();
@@ -219,6 +222,13 @@ export function PositionsCard({
         }
         onRetry={onRetry}
       />
+    );
+
+  const retiredNotice =
+    retired.length === 0 ? null : (
+      <p className="text-[12.5px] text-fg-dim">
+        {listNames(retired)} {retired.length === 1 ? "is" : "are"} retired and no longer read.
+      </p>
     );
 
   const columns: Column<Row>[] = [
@@ -468,6 +478,7 @@ export function PositionsCard({
         ) : (
           <>
             {unreachableNotice ? <div className="px-[var(--d-pad)] pb-3">{unreachableNotice}</div> : null}
+            {retiredNotice ? <div className="px-[var(--d-pad)] pb-3">{retiredNotice}</div> : null}
             <DataTable
               ariaLabel="Staking positions"
               columns={columns}

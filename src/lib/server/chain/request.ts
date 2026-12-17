@@ -116,7 +116,7 @@ export function parseCurrency(raw: string | null | undefined): FiatCurrency {
 export function parseAccountsParam(
   raw: string | null,
   { max, name = "accounts", required = true }: { max: number; name?: string; required?: boolean },
-): { accounts: ResolvedAccount[]; unknown: string[] } {
+): { accounts: ResolvedAccount[]; unknown: string[]; retired: string[] } {
   const split = splitAccounts(raw, max);
   if (!split.ok) {
     throw new ParamError(split.code.replace("accounts", name), `${name}: ${split.message}`);
@@ -126,15 +126,22 @@ export function parseAccountsParam(
   }
   const accounts: ResolvedAccount[] = [];
   const unknown: string[] = [];
+  const retired: string[] = [];
   for (const { chainId, address } of split.accounts) {
     const chain = findServerChain(chainId);
     if (!chain) {
       unknown.push(chainId.slice(0, 64));
       continue;
     }
-    accounts.push({ chain, address: parseAddress(address, chain, name) });
+    const parsed = parseAddress(address, chain, name);
+    // A network the registry says is shut down is not read; the caller says so.
+    if (chain.status === "killed") {
+      retired.push(chain.chainId);
+      continue;
+    }
+    accounts.push({ chain, address: parsed });
   }
-  return { accounts, unknown };
+  return { accounts, unknown, retired };
 }
 
 /** Errors for requested chain ids that are not in the catalog. */

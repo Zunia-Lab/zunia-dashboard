@@ -24,7 +24,7 @@ import path from "node:path";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const full = JSON.parse(readFileSync(path.join(root, "src/data/chain-catalog.json"), "utf8"));
 
-export const SERVER_ONLY_FIELDS = ["rest", "rpc", "logoSlugs", "currencies"];
+export const SERVER_ONLY_FIELDS = ["rest", "rpc", "restFallbacks", "rpcFallbacks", "logoSlugs", "currencies"];
 
 const slim = full.map((entry) => {
   const out = {};

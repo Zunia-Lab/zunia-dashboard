@@ -35,7 +35,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button, Card, CardBody, CardHeader, EmptyState, Skeleton, toast } from "@/components/ui";
 import { Page } from "@/components/shell/Page";
 import { cn } from "@/lib/cn";
-import { findChain } from "@/lib/chains";
+import { findChain, isRetired } from "@/lib/chains";
 import { useWallet } from "@/lib/connect/context";
 import { explainError } from "@/lib/tx/errors";
 import { useChainScope } from "@/lib/useChainScope";
@@ -362,6 +362,7 @@ function StakingContent() {
           error={state.error}
           onRetry={state.retry}
           skipped={state.skipped.map((id) => findChain(id)?.chainName ?? id)}
+          retired={state.chainIds.filter((id) => isRetired(findChain(id))).map((id) => findChain(id)?.chainName ?? id)}
           totalValue={view?.totals.stakedValue ?? null}
         />
       )}

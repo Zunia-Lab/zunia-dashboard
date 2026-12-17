@@ -27,7 +27,7 @@ export const runtime = "nodejs";
 const BUDGET_MS = 10_000;
 
 export async function GET(req: NextRequest) {
-  let parsed: { accounts: ResolvedAccount[]; unknown: string[] };
+  let parsed: { accounts: ResolvedAccount[]; unknown: string[]; retired: string[] };
   try {
     parsed = parseAccountsParam(req.nextUrl.searchParams.get("accounts"), { max: 40 });
   } catch (error) {
