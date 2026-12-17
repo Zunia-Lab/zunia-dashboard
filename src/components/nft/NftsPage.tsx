@@ -42,7 +42,7 @@ import {
   Switch,
   useIsPhone,
 } from "@/components/ui";
-import { CHAINS, findChain, sortChains, type ChainEntry } from "@/lib/chains";
+import { CHAINS, findChain, isRetired, sortChains, type ChainEntry } from "@/lib/chains";
 import { shortenAddress } from "@/lib/format";
 import { useNftCollections, useNftConfig, useNftTokens } from "@/lib/nft/hooks";
 import type { NftCollectionWire, NftConfigWire, NftHoldingWire } from "@/lib/nft/wire";
@@ -123,7 +123,7 @@ function NftsBody() {
   const followed = useMemo(() => followedOnNetwork.map((id) => findChain(id)).filter((entry): entry is ChainEntry => Boolean(entry)), [followedOnNetwork]);
   const catalog = useMemo(() => {
     const followedIds = new Set(followed.map((entry) => entry.chainId));
-    return [...followed, ...sortChains(CHAINS.filter((entry) => entry.network === network && !followedIds.has(entry.chainId)))];
+    return [...followed, ...sortChains(CHAINS.filter((entry) => entry.network === network && !isRetired(entry) && !followedIds.has(entry.chainId)))];
   }, [followed, network]);
   // Followed networks as chips, plus the current one when it was picked from the catalog.
   const chipChains = useMemo(() => {

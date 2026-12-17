@@ -48,7 +48,7 @@ import {
   type KeyValueItem,
 } from "@/components/ui";
 import { SWAP_VENUE_CHAIN_ID } from "@/config/interchain";
-import { CHAINS, findChain, findChainsByPrefix, sortChains, type ChainEntry } from "@/lib/chains";
+import { CHAINS, findChain, findChainsByPrefix, isRetired, sortChains, type ChainEntry } from "@/lib/chains";
 import { cn } from "@/lib/cn";
 import { usePortfolio } from "@/lib/data/portfolio";
 import { MASK, formatAmount, formatDuration, formatFiat, formatPercent, shortenAddress } from "@/lib/format";
@@ -179,7 +179,7 @@ function BridgeBody({ prefill }: { prefill: TransferPrefill }) {
     [followedOnNetwork],
   );
   const otherChains = useMemo(
-    () => sortChains(CHAINS.filter((chain) => chain.network === network && !followedOnNetwork.includes(chain.chainId))),
+    () => sortChains(CHAINS.filter((chain) => chain.network === network && !isRetired(chain) && !followedOnNetwork.includes(chain.chainId))),
     [network, followedOnNetwork],
   );
   // What can move from each chain holding something (null value: none of it priced).

@@ -51,6 +51,17 @@ export interface ChainEntry {
   registrySlug?: string;
   /** True when `chainId` is in the official cosmos/chain-registry. */
   inCosmosRegistry?: boolean;
+  /**
+   * `killed`: cosmos/chain-registry says the network is shut down; it is not
+   * read and not offered. `unreachable`: no node answered when the catalog was
+   * built. `live` otherwise. Absent when the catalog was built with `--no-probe`.
+   */
+  status?: "live" | "killed" | "unreachable";
+}
+
+/** A network the registry says is shut down. */
+export function isRetired(chain: Pick<ChainEntry, "status"> | undefined): boolean {
+  return chain?.status === "killed";
 }
 
 export const CHAINS = raw as ChainEntry[];
@@ -82,6 +93,8 @@ export function searchChains(
   const needle = query.trim().toLowerCase();
   const filtered = CHAINS.filter((chain) => {
     if (network && chain.network !== network) return false;
+    // A retired network cannot be added or followed; pickers do not offer it.
+    if (isRetired(chain)) return false;
     if (!needle) return true;
     return (
       chain.chainName.toLowerCase().includes(needle) ||

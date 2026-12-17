@@ -78,7 +78,10 @@ export async function loadPortfolio(
   };
 
   const naming: Promise<void>[] = [];
-  const chains = await mapLimit(accounts, CHAIN_CONCURRENCY, async ({ chain, address }): Promise<ChainInput> => {
+  // A network the registry says is shut down is not read: it would only
+  // produce an error row for something that cannot be reached any more.
+  const readable = accounts.filter(({ chain }) => chain.status !== "killed");
+  const chains = await mapLimit(readable, CHAIN_CONCURRENCY, async ({ chain, address }): Promise<ChainInput> => {
     const base = {
       chainId: chain.chainId,
       chainName: chain.chainName,
