@@ -53,10 +53,7 @@ function workingRest(): Map<string, string> {
   return map;
 }
 
-/** Every REST base the catalog lists for a chain, primary first, no duplicates. */
-export function restBasesOf(chainId: string): string[] {
-  const chain = BY_ID.get(chainId);
-  if (!chain) return [];
+function basesOf(chain: ServerChainEntry): string[] {
   const out: string[] = [];
   for (const url of [chain.rest, ...(chain.restFallbacks ?? [])]) {
     const base = url ? strip(url) : "";
@@ -64,6 +61,34 @@ export function restBasesOf(chainId: string): string[] {
   }
   return out;
 }
+
+/** Every REST base the catalog lists for a chain, primary first, no duplicates. */
+export function restBasesOf(chainId: string): string[] {
+  const chain = BY_ID.get(chainId);
+  return chain ? basesOf(chain) : [];
+}
+
+/**
+ * Each REST base of the chains that can fail over, with the chains that list
+ * it. A chain with a single endpoint has nothing to fail over to, and a
+ * retired one is never read, so neither is listed.
+ */
+function buildRestIndex(chains: readonly ServerChainEntry[]): Map<string, string[]> {
+  const index = new Map<string, string[]>();
+  for (const chain of chains) {
+    if (chain.status === "killed") continue;
+    const bases = basesOf(chain);
+    if (bases.length < 2) continue;
+    for (const base of bases) {
+      const owners = index.get(base) ?? [];
+      if (!owners.includes(chain.chainId)) owners.push(chain.chainId);
+      index.set(base, owners);
+    }
+  }
+  return index;
+}
+
+let catalogRestIndex: Map<string, string[]> | null = null;
 
 /** The listed bases with the one that answered last first. */
 export function orderedRestBases(chainId: string): string[] {
@@ -76,16 +101,28 @@ export function rememberWorkingRest(chainId: string, base: string): void {
   workingRest().set(chainId, strip(base));
 }
 
-/** The chain id and path a catalog REST URL belongs to, or null for any other URL. */
-export function locateRestUrl(url: string): { chainId: string; path: string } | null {
-  for (const chain of SERVER_CHAINS) {
-    for (const base of restBasesOf(chain.chainId)) {
-      if (url === base || url.startsWith(`${base}/`) || url.startsWith(`${base}?`)) {
-        return { chainId: chain.chainId, path: url.slice(base.length) };
-      }
-    }
+/**
+ * The chain id and path of a REST URL that can fail over, or null.
+ *
+ * The longest listed base the URL starts with decides. A base that two chains
+ * list gives null: the URL does not say which chain it reads, and failing over
+ * to the other chain's nodes would answer for the wrong network. `chains` is
+ * for tests; the catalog is the default.
+ */
+export function locateRestUrl(
+  url: string,
+  chains: readonly ServerChainEntry[] = SERVER_CHAINS,
+): { chainId: string; path: string } | null {
+  const index =
+    chains === SERVER_CHAINS ? (catalogRestIndex ??= buildRestIndex(SERVER_CHAINS)) : buildRestIndex(chains);
+  let found: string | null = null;
+  for (const base of index.keys()) {
+    if (url !== base && !url.startsWith(`${base}/`) && !url.startsWith(`${base}?`)) continue;
+    if (found === null || base.length > found.length) found = base;
   }
-  return null;
+  const owners = found === null ? undefined : index.get(found);
+  if (found === null || owners?.length !== 1) return null;
+  return { chainId: owners[0], path: url.slice(found.length) };
 }
 
 /**

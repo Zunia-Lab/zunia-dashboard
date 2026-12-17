@@ -22,7 +22,9 @@ mod._load = (request, ...rest) => (request === "server-only" ? {} : load(request
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { fetchJson, UpstreamError } = require("../http") as typeof import("../http");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { isRetiredChain, orderedRestBases, restOf, SERVER_CHAINS } = require("../chains") as typeof import("../chains");
+const { isRetiredChain, locateRestUrl, orderedRestBases, restOf, SERVER_CHAINS } = require("../chains") as typeof import("../chains");
+
+type Chain = (typeof SERVER_CHAINS)[number];
 
 const original = globalThis.fetch;
 afterEach(() => {
@@ -105,4 +107,42 @@ test("a retired chain has no endpoint", () => {
   assert.ok(retired, "the catalog should carry retired chains");
   assert.equal(isRetiredChain(retired.chainId), true);
   assert.equal(restOf(retired.chainId), null);
+});
+
+function chain(chainId: string, rest: string, restFallbacks: string[], status = "live"): Chain {
+  return { ...SERVER_CHAINS[0], chainId, rest, restFallbacks, status } as Chain;
+}
+
+test("a base two chains list is read as is: the URL does not say which chain it reads", () => {
+  const chains = [
+    chain("one-1", "https://shared.example/", ["https://one.example"]),
+    chain("two-1", "https://shared.example", ["https://two.example"]),
+  ];
+  assert.equal(locateRestUrl("https://shared.example/cosmos/x", chains), null);
+  assert.deepEqual(locateRestUrl("https://one.example/cosmos/x", chains), { chainId: "one-1", path: "/cosmos/x" });
+});
+
+test("the longest listed base decides, and single-endpoint or retired chains take no part", () => {
+  const chains = [
+    chain("host-1", "https://node.example", ["https://host.example"]),
+    chain("path-1", "https://node.example/path", ["https://path.example"]),
+    chain("alone-1", "https://one.example", []),
+    chain("gone-1", "https://host.example", ["https://gone.example"], "killed"),
+  ];
+  assert.deepEqual(locateRestUrl("https://node.example/path/cosmos/x?y=1", chains), { chainId: "path-1", path: "/cosmos/x?y=1" });
+  assert.deepEqual(locateRestUrl("https://node.example/cosmos/x", chains), { chainId: "host-1", path: "/cosmos/x" });
+  assert.equal(locateRestUrl("https://node.example.evil/cosmos/x", chains), null);
+  assert.equal(locateRestUrl("https://one.example/cosmos/x", chains), null);
+  assert.deepEqual(locateRestUrl("https://host.example/cosmos/x", chains), { chainId: "host-1", path: "/cosmos/x" });
+});
+
+test("in the catalog, no URL fails over to another chain's nodes", () => {
+  for (const entry of SERVER_CHAINS) {
+    if (entry.status === "killed") continue;
+    for (const base of [entry.rest, ...(entry.restFallbacks ?? [])]) {
+      if (!base) continue;
+      const found = locateRestUrl(`${base.replace(/\/+$/, "")}/cosmos/x`);
+      if (found) assert.equal(found.chainId, entry.chainId, `${base} is listed for ${entry.chainId}`);
+    }
+  }
 });
