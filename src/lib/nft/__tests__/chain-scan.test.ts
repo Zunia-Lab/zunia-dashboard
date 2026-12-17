@@ -356,13 +356,17 @@ test("the deadline stops the walk where it is and keeps what it learned", async 
   chain.instances["4"] = [contract(40)];
   chain.answers[contract(40)] = "hang";
   const node = fakeNode(chain);
+  // AbortSignal.timeout's timer does not hold the event loop open. While the
+  // hung read waits for it nothing else does, and Node 22's runner then ends
+  // the file, cancelling this test and every one after it.
+  const keepAlive = setTimeout(() => {}, 1_000);
   const walk = await walkCodes({
     ctx: node.ctx,
     gate: {},
     verdicts: {},
     concurrency: 2,
     signal: AbortSignal.timeout(50),
-  });
+  }).finally(() => clearTimeout(keepAlive));
   // Batch one (4, 3): 3 answered, 4 hung until the deadline. Batch two never ran.
   assert.deepEqual(walk.verdicts, { "3": "cw721" });
   assert.deepEqual(walk.contracts, [contract(31), contract(30)]);
