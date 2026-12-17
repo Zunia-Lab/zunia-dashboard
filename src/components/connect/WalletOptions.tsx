@@ -27,9 +27,10 @@
  *    - Detected: Connect.
  *    - Not in this browser: the install matched to the browser
  *      (lib/connect/install), marked Recommended where it is one click: the
- *      Chrome Web Store in a Chromium browser on a computer ("Add to Brave");
- *      in Firefox, Safari and on phones, "Get Zunia" and the download section
- *      of zunialab.com, saying where that build stands.
+ *      Chrome Web Store in a Chromium browser on a computer ("Add to Brave"),
+ *      Firefox Add-ons in Firefox on a computer; in Safari and on phones,
+ *      "Get Zunia" and the download section of zunialab.com, saying where
+ *      that build stands.
  *    - Installed after the page loaded: browsers do not put an extension into
  *      tabs that were already open, so detection cannot light up until a
  *      reload. Once the store link was followed, or the tab comes back into

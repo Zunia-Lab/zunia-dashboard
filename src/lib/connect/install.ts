@@ -4,9 +4,9 @@
  *
  * - A Chromium browser on a computer (Chrome, Brave, Edge, Opera, Arc,
  *   Vivaldi…) installs the Chrome Web Store build.
- * - Firefox and Safari need their own store's build, not published yet, so
- *   the page sends them to the download section of zunialab.com, which says
- *   where each build stands.
+ * - Firefox on a computer installs the Firefox Add-ons build.
+ * - Safari needs its own build, so the page sends it to the download section
+ *   of zunialab.com, which says where each build stands.
  * - Phones and tablets cannot run the Chrome Web Store build at all: the
  *   download section too (on iPhone and iPad only Safari runs extensions,
  *   whichever browser the page is open in, so they read as Safari).
@@ -23,8 +23,8 @@ export type ExtensionBuild = "chromium" | "firefox" | "safari";
 
 /**
  * Where each build of the Zunia extension stands: the dashboard's copy of
- * zunia-website src/content/site.ts `DOWNLOADS` (Chrome available, Safari
- * in review, Firefox planned).
+ * zunia-website src/content/site.ts `DOWNLOADS` (Chrome and Firefox
+ * available, Safari in review).
  *
  * Update it when a store approves the extension: set the build to
  * "available" with its listing, here and in the website's `DOWNLOADS`
@@ -34,7 +34,7 @@ export type ExtensionBuild = "chromium" | "firefox" | "safari";
 export const ZUNIA_EXTENSION_BUILDS: Readonly<Record<ExtensionBuild, { availability: Availability; listing: string | null }>> = {
   chromium: { availability: "available", listing: "https://chromewebstore.google.com/detail/zunia/ngokakoekdogobjmokipglbcclelgajk" },
   safari: { availability: "review", listing: null },
-  firefox: { availability: "planned", listing: null },
+  firefox: { availability: "available", listing: "https://addons.mozilla.org/firefox/addon/zunia-wallet/" },
 };
 
 /** The website's download section: every build, every app, and where each stands. */

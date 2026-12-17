@@ -26,6 +26,7 @@ const UA = {
 };
 
 const STORE = "https://chromewebstore.google.com/detail/zunia/ngokakoekdogobjmokipglbcclelgajk";
+const AMO = "https://addons.mozilla.org/firefox/addon/zunia-wallet/";
 
 test("Chromium on a computer: the Chrome Web Store listing, one click, named for the browser and recommended", () => {
   const cases: Array<[string, { brave?: boolean }, string]> = [
@@ -55,16 +56,16 @@ test("Chromium on a computer: the Chrome Web Store listing, one click, named for
   assert.equal(zuniaInstallHint(browserFor(UA.brave)).action, "Add to Chrome");
 });
 
-test("Firefox: not on AMO yet, so the download section of zunialab.com, saying it is coming", () => {
+test("Firefox on a computer: the Firefox Add-ons listing, one click, recommended", () => {
   for (const ua of [UA.firefox, UA.firefoxWindows]) {
     const browser = browserFor(ua);
     assert.deepEqual(browser, { build: "firefox", name: "Firefox", mobile: false, chromiumDesktop: false });
     assert.deepEqual(zuniaInstallHint(browser), {
-      kind: "website",
-      url: "https://zunialab.com/#download",
-      action: "Get Zunia",
-      line: "Coming to Firefox — see zunialab.com",
-      chip: { label: "Coming soon", tone: "soon" },
+      kind: "store",
+      url: AMO,
+      action: "Add to Firefox",
+      line: "Free for Firefox.",
+      chip: { label: "Recommended", tone: "recommended" },
     });
   }
 });
@@ -104,10 +105,10 @@ test("Android phones and tablets: no store build runs there, so the download sec
   assert.equal(zuniaInstallHint(browserFor(UA.androidChrome, { brave: true })).kind, "website");
 });
 
-test("the builds mirror the website's DOWNLOADS: Chrome available, Safari in review, Firefox planned", () => {
+test("the builds mirror the website's DOWNLOADS: Chrome and Firefox available, Safari in review", () => {
   assert.deepEqual(ZUNIA_EXTENSION_BUILDS, {
     chromium: { availability: "available", listing: STORE },
     safari: { availability: "review", listing: null },
-    firefox: { availability: "planned", listing: null },
+    firefox: { availability: "available", listing: AMO },
   });
 });
