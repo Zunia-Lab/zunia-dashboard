@@ -32,19 +32,19 @@ jobs:
       # host. actions/checkout cannot write outside the workspace, which is
       # why the dashboard itself goes into a subdirectory too.
       - name: Check out zunia-dashboard
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: zunia-dashboard
 
       # Both repositories are public; a private one would need `token:`.
       - name: Check out zunia-ui
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Zunia-Lab/zunia-ui
           path: zunia-ui
 
       - name: Check out zunia-sdk
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Zunia-Lab/zunia-sdk
           path: zunia-sdk
@@ -52,11 +52,11 @@ jobs:
       # No `version:` here. pnpm comes from "packageManager" in package.json;
       # giving both is the "Multiple versions of pnpm specified" error that
       # failed every run from 2026-08-31.
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           package_json_file: zunia-dashboard/package.json
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -93,7 +93,7 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: zunia-dashboard/.next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('zunia-dashboard/pnpm-lock.yaml') }}-${{ hashFiles('zunia-dashboard/src/**', 'zunia-dashboard/next.config.ts') }}
